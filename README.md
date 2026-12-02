@@ -172,7 +172,7 @@ You always keep control of your automations in Shortcuts.
 - [ ] **Distance success:** tap far enough away → the session ends
 - [ ] **Successful finish:** the session ends once, the dashboard returns, and monitored apps open normally again
 - [ ] **Clipboard:** after a successful registration, pasting gives nothing (or whatever you copied after the link); the copied link doesn't appear on a Mac signed in to the same Apple ID
-- [ ] **Pasted link refused:** copy a link, cancel nothing, start focus with a profile that accepts the card, open the copied link → "Tap the card itself", focus stays on
+- [ ] **Pasted link refused:** this is a backstop. Normal use clears the clipboard before a session can start, so on a device it's hard to trigger; the unit tests cover it
 - [ ] **Card from outside Still:** tap the card on the Home Screen of an unlocked iPhone → Still opens and finishes
 - [ ] **Removal lock:** during focus the removal button is disabled and reads *Available after your focus session ends*; after focus it opens the instructions
 - [ ] Light, Dark, and System appearance; large Dynamic Type sizes; VoiceOver labels; haptics on and off
