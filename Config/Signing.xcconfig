@@ -1,0 +1,11 @@
+// Personal Team signing for sideloading with a free Apple ID.
+//
+// 1. Replace STILL_BUNDLE_ID_PREFIX with something unique to you, e.g. com.janedoe
+//    (letters, digits, hyphens and dots only). Free accounts can't reuse a bundle ID
+//    that another team has registered.
+// 2. Either set STILL_DEVELOPMENT_TEAM to your Personal Team ID (10 characters,
+//    shown in Xcode → Settings → Accounts), or leave it empty and pick your
+//    Personal Team in Signing & Capabilities.
+
+STILL_BUNDLE_ID_PREFIX = com.yourname
+STILL_DEVELOPMENT_TEAM =

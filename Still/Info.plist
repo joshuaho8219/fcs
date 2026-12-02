@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER).nfc</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>still</string>
+			</array>
+		</dict>
+	</array>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>shortcuts</string>
+	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Still checks how far you are from where a focus session started, only for profiles with a minimum distance. It takes one reading at the start and one when you tap your card, and discards both when the session ends.</string>
+	<key>StillCompanionShortcutURL</key>
+	<string></string>
+</dict>
+</plist>
