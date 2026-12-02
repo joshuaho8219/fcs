@@ -36,6 +36,13 @@ enum Formatting {
         return m == 0 ? "\(h) h" : "\(h) h \(m) min"
     }
 
+    /// "1 hour", "36 hours", "2 days".
+    static func hoursLabel(_ hours: Int) -> String {
+        if hours >= 48 && hours % 24 == 0 { return "\(hours / 24) days" }
+        if hours == 24 { return "24 hours" }
+        return hours == 1 ? "1 hour" : "\(hours) hours"
+    }
+
     /// "100 m", "1.5 km".
     static func distanceLabel(_ meters: Double) -> String {
         if meters <= 0 { return "Off" }

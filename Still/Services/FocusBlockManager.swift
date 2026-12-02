@@ -125,6 +125,7 @@ final class FocusBlockManager {
         profile: FocusProfile,
         acceptedCardIDs: [UUID],
         startLocation: GeoPoint?,
+        emergencyEndDelay: TimeInterval = EmergencyEnd.defaultDelay,
         now: Date = Date()
     ) -> ActiveSession? {
         reload()
@@ -141,7 +142,9 @@ final class FocusBlockManager {
             minimumDistanceMeters: Double(profile.minimumDistanceMeters),
             startedAt: now,
             eligibleAt: now.addingTimeInterval(profile.minimumDuration),
-            startLocation: profile.minimumDistanceMeters > 0 ? startLocation : nil
+            startLocation: profile.minimumDistanceMeters > 0 ? startLocation : nil,
+            emergencyEndDelay: emergencyEndDelay,
+            emergencyEndAt: nil
         )
         guard let snapshot = try? JSONEncoder().encode(session) else { return nil }
 
@@ -165,6 +168,8 @@ final class FocusBlockManager {
     /// - Parameter profileFilter: `nil` matches every profile.
     func registerShieldRequest(profileFilter: UUID?, now: Date = Date()) -> Bool {
         reload()
+        // A due emergency end finishes the session first, so the app stays open.
+        if completeEmergencyEndIfDue(now: now) { return false }
         guard isFocusBlockingActive, let session = activeSession else { return false }
         if let profileFilter, profileFilter != session.profileID { return false }
 
@@ -208,12 +213,51 @@ final class FocusBlockManager {
         defaults.removeObject(forKey: Keys.shieldRequestedAt)
     }
 
+    // MARK: Emergency end
+
+    /// Starts the cooling-off countdown. Returns when the session will end.
+    @discardableResult
+    func requestEmergencyEnd(now: Date = Date()) -> Date? {
+        reload()
+        guard isFocusBlockingActive, var session = activeSession else { return nil }
+        if let existing = session.emergencyEndAt { return existing }
+        let endAt = EmergencyEnd.endDate(for: session, requestedAt: now)
+        session.emergencyEndAt = endAt
+        persistSnapshot(session)
+        return endAt
+    }
+
+    /// For when the card turns up again.
+    func cancelEmergencyEnd() {
+        reload()
+        guard isFocusBlockingActive, var session = activeSession, session.emergencyEndAt != nil else { return }
+        session.emergencyEndAt = nil
+        persistSnapshot(session)
+    }
+
+    /// Ends the session if its emergency end time has passed. Safe to call any time.
+    @discardableResult
+    func completeEmergencyEndIfDue(now: Date = Date()) -> Bool {
+        reload()
+        guard isFocusBlockingActive,
+              let session = activeSession,
+              let endAt = session.emergencyEndAt,
+              now >= endAt else { return false }
+        return endSession(id: session.id, now: now, byEmergency: true)
+    }
+
+    private func persistSnapshot(_ session: ActiveSession) {
+        guard let data = try? JSONEncoder().encode(session) else { return }
+        defaults.set(data, forKey: Keys.activeSessionSnapshot)
+        reload()
+    }
+
     // MARK: Ending
 
     /// Ends the session with `sessionID` exactly once. Returns `false` if it was
     /// already ended or a different session is active.
     @discardableResult
-    func endSession(id sessionID: UUID, now: Date = Date()) -> Bool {
+    func endSession(id sessionID: UUID, now: Date = Date(), byEmergency: Bool = false) -> Bool {
         reload()
         guard isFocusBlockingActive, let session = activeSession, session.id == sessionID else { return false }
 
@@ -230,7 +274,8 @@ final class FocusBlockManager {
         let summary = CompletedSessionSummary(
             triggerName: session.triggerName,
             duration: session.elapsed(at: now),
-            endedAt: now
+            endedAt: now,
+            endedByEmergency: byEmergency
         )
         if let data = try? JSONEncoder().encode(summary) {
             defaults.set(data, forKey: Keys.lastCompletedSession)

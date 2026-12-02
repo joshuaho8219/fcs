@@ -21,6 +21,7 @@ struct HomeView: View {
 // MARK: Idle
 
 private struct IdleHomeView: View {
+    @Environment(FocusBlockManager.self) private var focus
     @Environment(ProfileStore.self) private var profiles
     @Environment(CardStore.self) private var cards
     @Environment(FocusStarter.self) private var starter
@@ -35,6 +36,13 @@ private struct IdleHomeView: View {
                         header(profile)
                         Divider()
                         summary(profile)
+                    }
+                    if let last = focus.lastCompletedSession,
+                       last.endedByEmergency == true,
+                       Date().timeIntervalSince(last.endedAt) < 24 * 3600 {
+                        Text("Your last session ended with an emergency end. If your card is lost, remove it in Cards and register a new one.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                     }
                     if !shortcutSetupConfirmed || cards.cards.isEmpty {
                         Divider()
@@ -185,6 +193,8 @@ struct ActiveFocusView: View {
 
     @Environment(AppUIState.self) private var ui
     @Environment(NFCActionHandler.self) private var handler
+    @Environment(FocusBlockManager.self) private var focus
+    @State private var showEmergency = false
 
     var body: some View {
         @Bindable var ui = ui
@@ -201,7 +211,15 @@ struct ActiveFocusView: View {
                 }
                 SessionClock(session: session)
                 TimelineView(.periodic(from: .now, by: 1)) { context in
-                    statusLine(now: context.date)
+                    VStack(spacing: 10) {
+                        statusLine(now: context.date)
+                        if let endAt = session.emergencyEndAt {
+                            Text("Emergency end in \(Formatting.countdown(max(0, endAt.timeIntervalSince(context.date))))")
+                                .font(.footnote.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                                .accessibilityLabel("Emergency end in \(Formatting.spokenDuration(max(0, endAt.timeIntervalSince(context.date))))")
+                        }
+                    }
                 }
             }
             .padding(.horizontal, 24)
@@ -218,12 +236,34 @@ struct ActiveFocusView: View {
                     ui.showScanInstructions = true
                 }
                 .buttonStyle(.stillPrimary)
+
+                Button(session.emergencyEndAt == nil ? "Lost your card?" : "Emergency end requested") {
+                    showEmergency = true
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(minHeight: 44)
             }
             .padding(.horizontal, 24)
-            .padding(.bottom, 20)
+            .padding(.bottom, 12)
         }
         .sheet(isPresented: $ui.showScanInstructions) {
             ScanInstructionsSheet(session: session)
+        }
+        .sheet(isPresented: $showEmergency) {
+            EmergencyEndSheet()
+        }
+        // End on time while Still is open; launch and foreground are handled in RootView.
+        .task(id: session.emergencyEndAt) {
+            guard let endAt = session.emergencyEndAt else { return }
+            let wait = endAt.timeIntervalSinceNow
+            if wait > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+            }
+            guard !Task.isCancelled else { return }
+            if focus.completeEmergencyEndIfDue() {
+                ui.post(EmergencyEndNotice.ended())
+            }
         }
     }
 

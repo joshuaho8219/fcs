@@ -115,3 +115,86 @@ final class FocusBlockManagerTests: XCTestCase {
         XCTAssertFalse(manager.registerShieldRequest(profileFilter: nil))
     }
 }
+
+@MainActor
+final class EmergencyEndTests: XCTestCase {
+    private var defaults: UserDefaults!
+    private var suiteName: String!
+    private let card = UUID()
+    private let start = Date(timeIntervalSince1970: 3_000_000)
+
+    override func setUp() async throws {
+        suiteName = "StillEmergencyTests-\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suiteName)
+    }
+
+    override func tearDown() async throws {
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    private func startSession(_ manager: FocusBlockManager, minutes: Int = 0, delayHours: Int = 24) throws -> ActiveSession {
+        let profile = FocusProfile(name: "Study", acceptedCardIDs: [card], minimumDurationMinutes: minutes)
+        return try XCTUnwrap(manager.activateSession(profile: profile, acceptedCardIDs: [card], startLocation: nil,
+                                                     emergencyEndDelay: TimeInterval(delayHours * 3600), now: start))
+    }
+
+    func testRequestEndsOnlyAfterDelayAndSurvivesRelaunch() throws {
+        let manager = FocusBlockManager(defaults: defaults)
+        _ = try startSession(manager, delayHours: 6)
+        let requestedAt = start.addingTimeInterval(60)
+        let endAt = try XCTUnwrap(manager.requestEmergencyEnd(now: requestedAt))
+        XCTAssertEqual(endAt, requestedAt.addingTimeInterval(6 * 3600))
+        XCTAssertEqual(manager.requestEmergencyEnd(now: requestedAt.addingTimeInterval(100)), endAt, "a second request doesn't restart it")
+
+        let relaunched = FocusBlockManager(defaults: defaults)
+        XCTAssertEqual(relaunched.activeSession?.emergencyEndAt, endAt)
+        XCTAssertFalse(relaunched.completeEmergencyEndIfDue(now: endAt.addingTimeInterval(-1)))
+        XCTAssertTrue(relaunched.isFocusBlockingActive)
+        XCTAssertTrue(relaunched.completeEmergencyEndIfDue(now: endAt))
+        XCTAssertFalse(relaunched.isFocusBlockingActive)
+        XCTAssertEqual(relaunched.lastCompletedSession?.endedByEmergency, true)
+        XCTAssertFalse(relaunched.completeEmergencyEndIfDue(now: endAt), "ends once")
+    }
+
+    func testNeverBeforeMinimumTime() throws {
+        let manager = FocusBlockManager(defaults: defaults)
+        let session = try startSession(manager, minutes: 600, delayHours: 1)
+        let endAt = try XCTUnwrap(manager.requestEmergencyEnd(now: start))
+        XCTAssertEqual(endAt, session.eligibleAt)
+    }
+
+    func testCancel() throws {
+        let manager = FocusBlockManager(defaults: defaults)
+        _ = try startSession(manager)
+        let endAt = try XCTUnwrap(manager.requestEmergencyEnd(now: start))
+        manager.cancelEmergencyEnd()
+        XCTAssertNil(manager.activeSession?.emergencyEndAt)
+        XCTAssertFalse(manager.completeEmergencyEndIfDue(now: endAt.addingTimeInterval(1)))
+        XCTAssertTrue(manager.isFocusBlockingActive)
+    }
+
+    func testDueEmergencyEndStopsRedirect() throws {
+        let manager = FocusBlockManager(defaults: defaults)
+        _ = try startSession(manager, delayHours: 1)
+        let endAt = try XCTUnwrap(manager.requestEmergencyEnd(now: start))
+        XCTAssertTrue(manager.registerShieldRequest(profileFilter: nil, now: endAt.addingTimeInterval(-1)))
+        XCTAssertFalse(manager.registerShieldRequest(profileFilter: nil, now: endAt))
+        XCTAssertFalse(manager.isFocusBlockingActive)
+    }
+
+    func testDelaySnapshotIgnoresLaterSettingChange() throws {
+        let manager = FocusBlockManager(defaults: defaults)
+        _ = try startSession(manager, delayHours: 48)
+        defaults.set(1, forKey: EmergencyEnd.storageKey)
+        let endAt = try XCTUnwrap(manager.requestEmergencyEnd(now: start))
+        XCTAssertEqual(endAt, start.addingTimeInterval(48 * 3600))
+    }
+
+    func testStepper() {
+        XCTAssertEqual(EmergencyEnd.stepUp(from: 24), 36)
+        XCTAssertEqual(EmergencyEnd.stepDown(from: 24), 18)
+        XCTAssertEqual(EmergencyEnd.stepUp(from: 168), 168)
+        XCTAssertEqual(EmergencyEnd.stepDown(from: 1), 1)
+        XCTAssertEqual(EmergencyEnd.configuredHours(defaults), 24)
+    }
+}

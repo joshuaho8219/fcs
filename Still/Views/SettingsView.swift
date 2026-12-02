@@ -4,6 +4,7 @@ struct SettingsView: View {
     @Environment(FocusBlockManager.self) private var focus
     @AppStorage(AppearancePreference.storageKey) private var appearance: AppearancePreference = .system
     @AppStorage(Haptics.storageKey) private var hapticsEnabled = true
+    @AppStorage(EmergencyEnd.storageKey) private var emergencyHours = EmergencyEnd.defaultHours
     @State private var showRemoveSheet = false
 
     var body: some View {
@@ -26,6 +27,28 @@ struct SettingsView: View {
                     Text("Shortcuts")
                 } footer: {
                     Text("Still redirects only through the automation you create in Shortcuts.")
+                }
+
+                Section {
+                    Stepper {
+                        LabeledContent("Delay", value: Formatting.hoursLabel(currentEmergencyHours))
+                    } onIncrement: {
+                        guard !focus.isFocusBlockingActive else { return }
+                        emergencyHours = EmergencyEnd.stepUp(from: currentEmergencyHours)
+                    } onDecrement: {
+                        guard !focus.isFocusBlockingActive else { return }
+                        emergencyHours = EmergencyEnd.stepDown(from: currentEmergencyHours)
+                    }
+                    .disabled(focus.isFocusBlockingActive)
+                    .accessibilityValue(Formatting.hoursLabel(currentEmergencyHours))
+                } header: {
+                    Text("Emergency end")
+                } footer: {
+                    if let session = focus.activeSession, focus.isFocusBlockingActive {
+                        Text("Can be changed after your focus session ends. This session uses \(Formatting.hoursLabel(Int((session.effectiveEmergencyEndDelay / 3600).rounded()))).")
+                    } else {
+                        Text("If you lose your card during focus, you can request an emergency end. Focus then ends on its own after this delay (1 hour to 7 days), never before the profile's minimum time.")
+                    }
                 }
 
                 Section {
@@ -65,6 +88,10 @@ struct SettingsView: View {
                 if active { showRemoveSheet = false }
             }
         }
+    }
+
+    private var currentEmergencyHours: Int {
+        min(EmergencyEnd.hourSteps.last!, max(EmergencyEnd.hourSteps.first!, emergencyHours))
     }
 
     private var appVersion: String {

@@ -133,6 +133,17 @@ Still can't read the NFC chip itself (free accounts can't use CoreNFC). It trust
 
 What this can't stop: a copy you pasted somewhere else, reading the card with an NFC app, or deleting the automation in Shortcuts. It's a strong commitment device, not a lock.
 
+## If you lose your card
+
+During focus, tap **Lost your card?** under *Scan card to finish*. The sheet suggests a spare card or the link stored in the card's Shortcuts automation, and offers **Request emergency end**:
+
+- Focus ends on its own after the **emergency end delay**. The default is 24 hours, adjustable from 1 hour to 7 days in **Settings → Emergency end**.
+- The delay is snapshotted when a session starts, and the setting is locked during focus, so you can't shorten the wait mid-session.
+- It never ends before the profile's minimum time. Redirects keep working until it ends, and tapping an accepted card still finishes it sooner.
+- You can cancel the request if you find the card. The countdown is stored as a timestamp, so it survives relaunches. The session ends when Still is open or comes to the front at or after that time, or when a redirect check runs after it.
+
+Afterwards, remove the lost card in **Cards** and delete its NFC automation, then register a new one.
+
 ## Removing blocking
 
 **Settings → Remove / Uninstall Blocking** is available only while no focus session is running. During a session it reads *Available after your focus session ends*. The button and the sheet both check this, and the sheet closes itself if a session starts while it's open. The sheet opens Shortcuts and explains: **Automation** tab → swipe left on Still's app-opening automation → **Delete**.
@@ -173,6 +184,7 @@ You always keep control of your automations in Shortcuts.
 - [ ] **Successful finish:** the session ends once, the dashboard returns, and monitored apps open normally again
 - [ ] **Clipboard:** after a successful registration, pasting gives nothing (or whatever you copied after the link); the copied link doesn't appear on a Mac signed in to the same Apple ID
 - [ ] **Pasted link refused:** this is a backstop. Normal use clears the clipboard before a session can start, so on a device it's hard to trigger; the unit tests cover it
+- [ ] **Emergency end:** with a 1-hour delay, request it → countdown shows on the focus screen and survives a relaunch; redirects continue; after an hour, opening Still or a monitored app ends the session; cancel stops it; the delay can't be changed during focus
 - [ ] **Card from outside Still:** tap the card on the Home Screen of an unlocked iPhone → Still opens and finishes
 - [ ] **Removal lock:** during focus the removal button is disabled and reads *Available after your focus session ends*; after focus it opens the instructions
 - [ ] Light, Dark, and System appearance; large Dynamic Type sizes; VoiceOver labels; haptics on and off

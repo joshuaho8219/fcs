@@ -81,7 +81,10 @@ final class FocusStarter {
             startLocation = reading
         }
 
-        if focus.activateSession(profile: profile, acceptedCardIDs: accepted, startLocation: startLocation) != nil {
+        if focus.activateSession(profile: profile,
+                                 acceptedCardIDs: accepted,
+                                 startLocation: startLocation,
+                                 emergencyEndDelay: EmergencyEnd.configuredDelay()) != nil {
             Haptics.notify(.success)
         } else if !focus.isFocusBlockingActive {
             problem = "Focus couldn't start. Try again."

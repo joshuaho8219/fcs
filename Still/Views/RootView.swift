@@ -51,6 +51,9 @@ struct RootView: View {
 
     private func refreshAndConsume() {
         cards.reload()
+        if focus.completeEmergencyEndIfDue() {
+            ui.post(EmergencyEndNotice.ended())
+        }
         focus.consumeShieldRequest() // Reloads persisted state first.
     }
 }
