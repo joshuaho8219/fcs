@@ -38,7 +38,7 @@ The intent lives in the main app target, so it shares `UserDefaults.standard` wi
 
 ## Build and install with a free Apple ID
 
-Requirements: a Mac with Xcode 16 or later, and an iPhone on iOS 17 or later. Xcode 26 or later also compiles the iOS 26 `supportedModes` code path. Older Xcode versions skip it automatically.
+Requirements: a Mac with **Xcode 26 or later** (the iOS 26 SDK), and an iPhone on iOS 17 or later. Older Xcode versions stop with a clear build error. On iOS 26 and later the intent runs through `supportedModes = .background`; on iOS 17–25 it uses `openAppWhenRun = false`.
 
 1. **Open the project.** Double-click `Still.xcodeproj`.
 2. **Add your Apple ID.** Go to Xcode → Settings → Accounts → **+** → Apple ID. A *Personal Team* appears.
@@ -85,7 +85,9 @@ Once you've built it, you can share it from Shortcuts as an iCloud link and past
 
 Tap **Set up app automation**, which opens `shortcuts://create-automation` and falls back to `shortcuts://`. Then:
 
-**Automation → + → App →** select the distracting apps **→ Is Opened → Run Immediately → Next →** *Still – Check & Redirect*.
+**Automation → + → App →** select all the distracting apps at once **→ Is Opened → Run Immediately** (turn *Notify When Run* off) **→ Next →** *Still – Check & Redirect*.
+
+One automation covers every app you select. With *Run Immediately*, the automation runs and Open App brings up Still without asking. iOS has no API that lets an app list your apps, add actions to a shortcut, or create an automation, so these taps have to happen in Shortcuts.
 
 - Don't select Still itself, or the redirect would loop.
 - **Essentials only** profiles: select every app except your essentials. The profile's *Essentials guide* walks you through it.

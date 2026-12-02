@@ -51,6 +51,9 @@ struct ShortcutsSetupView: View {
                     ShortcutsLinks.open(ShortcutsLinks.createShortcut)
                 }
                 .buttonStyle(.stillPrimary)
+                Text("iOS doesn't let apps add actions to a new shortcut, so this opens an empty one for you to fill in. It takes about a minute, once.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -65,10 +68,13 @@ struct ShortcutsSetupView: View {
                 .accessibilityAddTraits(.isHeader)
             StepList(steps: [
                 "In Shortcuts, open **Automation** → **+** → **App**.",
-                "Tap **Choose** and select the distracting apps. Don't select **Still**, or the redirect would loop.",
-                "Choose **Is Opened** and **Run Immediately**, then tap **Next**.",
-                "Pick **\(ShortcutsLinks.companionShortcutName)**."
+                "Tap **Choose** and select **all** the distracting apps at once. One automation covers every app you select. Don't select **Still**, or the redirect would loop.",
+                "Choose **Is Opened** and **Run Immediately** (not Run After Confirmation). Turn **Notify When Run** off.",
+                "Tap **Next** and pick **\(ShortcutsLinks.companionShortcutName)**."
             ])
+            Text("With Run Immediately, iOS opens Still without asking. You can add or remove apps later by editing this automation. iOS doesn't let apps choose these apps or create the automation for you.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             Button("Set up app automation") {
                 ShortcutsLinks.open(ShortcutsLinks.createAutomation, fallback: ShortcutsLinks.openShortcuts)
             }

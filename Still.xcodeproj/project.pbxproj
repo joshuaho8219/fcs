@@ -578,14 +578,14 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1600;
-				LastUpgradeCheck = 1600;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
 				TargetAttributes = {
 					B4B3770A62DA40681084A0B7 = {
-						CreatedOnToolsVersion = 16.0;
+						CreatedOnToolsVersion = 26.0;
 					};
 					EEA6283C389DC7295A9BBEDE = {
-						CreatedOnToolsVersion = 16.0;
+						CreatedOnToolsVersion = 26.0;
 						TestTargetID = B4B3770A62DA40681084A0B7;
 					};
 				};

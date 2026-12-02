@@ -1,6 +1,11 @@
 import AppIntents
 import Foundation
 
+// Still is built with the iOS 26 SDK so the intent can declare `supportedModes`.
+#if !compiler(>=6.2)
+#error("Still requires Xcode 26 or later (Swift 6.2 / iOS 26 SDK).")
+#endif
+
 /// "Check Focus Block" — the action that the companion shortcut runs from an
 /// App automation (When <app> Is Opened → Run Immediately).
 ///
@@ -20,14 +25,14 @@ struct CheckFocusBlockIntent: AppIntent {
         categoryName: "Focus"
     )
 
-    /// Pre-iOS 26: run in the background without opening Still.
-    static let openAppWhenRun: Bool = false
-
-    #if compiler(>=6.2)
-    /// iOS 26+: background execution through the newer modes API.
+    /// iOS 26+: always runs in the background and never brings Still forward
+    /// itself. The companion shortcut's Open App step does that, without a prompt.
     @available(iOS 26.0, *)
     static var supportedModes: IntentModes { .background }
-    #endif
+
+    /// iOS 17–25 equivalent of `supportedModes = .background`.
+    /// Deprecated in the iOS 26 SDK; kept for the older iOS versions Still supports.
+    static let openAppWhenRun: Bool = false
 
     @Parameter(
         title: "Profile",

@@ -305,11 +305,11 @@ add(test_target, "PBXNativeTarget", [
 add(project_id, "PBXProject", [
     ("attributes", {
         "BuildIndependentTargetsInParallel": "1",
-        "LastSwiftUpdateCheck": "1600",
-        "LastUpgradeCheck": "1600",
+        "LastSwiftUpdateCheck": "2600",
+        "LastUpgradeCheck": "2600",
         "TargetAttributes": {
-            app_target: {"CreatedOnToolsVersion": "16.0"},
-            test_target: {"CreatedOnToolsVersion": "16.0", "TestTargetID": app_target},
+            app_target: {"CreatedOnToolsVersion": "26.0"},
+            test_target: {"CreatedOnToolsVersion": "26.0", "TestTargetID": app_target},
         },
     }),
     ("buildConfigurationList", project_configs),
@@ -376,7 +376,7 @@ def buildable(target_id, name, product):
 
 
 scheme = f'''<?xml version="1.0" encoding="UTF-8"?>
-<Scheme LastUpgradeVersion = "1600" version = "1.7">
+<Scheme LastUpgradeVersion = "2600" version = "1.7">
    <BuildAction parallelizeBuildables = "YES" buildImplicitDependencies = "YES">
       <BuildActionEntries>
          <BuildActionEntry buildForTesting = "YES" buildForRunning = "YES" buildForProfiling = "YES" buildForArchiving = "YES" buildForAnalyzing = "YES">
