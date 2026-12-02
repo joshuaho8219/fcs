@@ -62,6 +62,17 @@ final class NFCActionHandler {
 
         // Unknown IDs (e.g. a card that was removed) are ignored.
         guard cards.isRegistered(cardID) else { return }
+
+        // If the link Still copied for this card is still on the clipboard, this
+        // open may have been pasted rather than tapped. Refuse it and clear the clipboard.
+        if focus.isFocusBlockingActive, LinkClipboard.holdsCopiedLink(for: cardID) {
+            LinkClipboard.clearCopiedLink(for: cardID)
+            ui.prepareForCardResult()
+            ui.post(Notice(kind: .warning,
+                           title: "Tap the card itself",
+                           message: "This card's link was still on your clipboard, so this may not have been a real tap. Still cleared the clipboard. Focus is still on. Tap the card again."))
+            return
+        }
         handleRegisteredTap(cardID)
     }
 
@@ -70,10 +81,12 @@ final class NFCActionHandler {
     private func completeRegistration(_ cardID: UUID) {
         guard let card = cards.completeRegistration(id: cardID) else { return }
         profiles.acceptCardInAllProfiles(card.id)
+        // The link is no longer needed anywhere but on the card and in the automation.
+        LinkClipboard.clearCopiedLink(for: card.id)
         // The registration screen shows the success state; the banner covers other screens.
         ui.post(Notice(kind: .success,
                        title: "“\(card.displayName)” is registered",
-                       message: "This tap only paired the card. Start focus from Home whenever you're ready."))
+                       message: "This tap only paired the card, and Still cleared the link from your clipboard. Delete any other copy you saved."))
     }
 
     // MARK: Finishing

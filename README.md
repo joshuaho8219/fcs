@@ -119,6 +119,20 @@ The distance rule asks for When In Use location access only on profiles that use
 
 When a check fails, focus stays on and a banner explains what to do before tapping again. A success ends that session exactly once, clears any pending shield request, and returns to the dashboard. Duplicate callbacks, malformed links, and unknown IDs are ignored. A manually opened copy of the link goes through the same checks.
 
+## How strict is the card?
+
+One card is enough. Tapping any accepted card ends the session when the rules pass; spares are only backups. There's no other way to end a session inside Still.
+
+Still can't read the NFC chip itself (free accounts can't use CoreNFC). It trusts the `still://nfc?id=…` link that the Shortcuts automation opens, so the link is effectively the key. To keep it from leaking:
+
+- **Copy NFC Link** copies the link on this iPhone only (no Universal Clipboard), and the copy expires after 30 minutes.
+- When the card is registered, or the registration is cancelled, Still clears the link from the clipboard, unless you've copied something else since.
+- During focus, a link that arrives while Still's copy is still on the clipboard is refused as a possible paste, and the clipboard is cleared.
+- Still never reads clipboard contents. It compares `UIPasteboard.changeCount`, so iOS never shows a paste prompt.
+- Registered cards' links are never shown again in Still.
+
+What this can't stop: a copy you pasted somewhere else, reading the card with an NFC app, or deleting the automation in Shortcuts. It's a strong commitment device, not a lock.
+
 ## Removing blocking
 
 **Settings → Remove / Uninstall Blocking** is available only while no focus session is running. During a session it reads *Available after your focus session ends*. The button and the sheet both check this, and the sheet closes itself if a session starts while it's open. The sheet opens Shortcuts and explains: **Automation** tab → swipe left on Still's app-opening automation → **Delete**.
@@ -157,6 +171,8 @@ You always keep control of your automations in Shortcuts.
 - [ ] **Distance failure:** tap near the start → "Not far enough", or "Distance uncertain" with Retry
 - [ ] **Distance success:** tap far enough away → the session ends
 - [ ] **Successful finish:** the session ends once, the dashboard returns, and monitored apps open normally again
+- [ ] **Clipboard:** after a successful registration, pasting gives nothing (or whatever you copied after the link); the copied link doesn't appear on a Mac signed in to the same Apple ID
+- [ ] **Pasted link refused:** copy a link, cancel nothing, start focus with a profile that accepts the card, open the copied link → "Tap the card itself", focus stays on
 - [ ] **Card from outside Still:** tap the card on the Home Screen of an unlocked iPhone → Still opens and finishes
 - [ ] **Removal lock:** during focus the removal button is disabled and reads *Available after your focus session ends*; after focus it opens the instructions
 - [ ] Light, Dark, and System appearance; large Dynamic Type sizes; VoiceOver labels; haptics on and off

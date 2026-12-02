@@ -59,7 +59,7 @@ struct CardsView: View {
                 } footer: {
                     Text(locked
                          ? "Cards can't be added or removed during a focus session."
-                         : "Swipe a card to remove it or make it primary. Removing a card here doesn't delete its Shortcuts automation.")
+                         : "Swipe a card to remove it or make it primary. Removing a card here doesn't delete its Shortcuts automation. A card's link works like the card itself, so don't keep copies of it outside the card and its automation.")
                 }
 
                 if cards.pending == nil {

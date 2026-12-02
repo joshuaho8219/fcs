@@ -73,6 +73,7 @@ struct CardRegistrationView: View {
         guard !focus.isFocusBlockingActive else { return }
         let fallback = cards.cards.isEmpty ? "Front door" : "Spare"
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        LinkClipboard.clearCopiedLink() // An older link copy is no longer valid.
         let pending = cards.beginRegistration(name: trimmed.isEmpty ? fallback : trimmed)
         watchingID = pending.id
         Haptics.tap()
@@ -129,12 +130,15 @@ struct CardRegistrationView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
 
+                    LinkPrivacyNote()
+
                     HStack(spacing: 12) {
                         Button("Open Shortcuts") {
                             ShortcutsLinks.open(ShortcutsLinks.openShortcuts, fallback: nil)
                         }
                         .buttonStyle(.stillSecondary)
                         Button("Cancel", role: .destructive) {
+                            LinkClipboard.clearCopiedLink(for: pending.id)
                             cards.cancelRegistration()
                             watchingID = nil
                         }
@@ -145,7 +149,7 @@ struct CardRegistrationView: View {
             }
 
             Button(copied ? "Copied" : "Copy NFC Link") {
-                UIPasteboard.general.string = link
+                LinkClipboard.copy(pending.link, cardID: pending.id)
                 copied = true
                 Haptics.notify(.success)
                 UIAccessibility.post(notification: .announcement, argument: "Link copied")
@@ -190,11 +194,30 @@ struct CardRegistrationView: View {
             }
             .padding(.horizontal, 32)
             .accessibilityElement(children: .combine)
+            LinkPrivacyNote()
+                .padding(.horizontal, 32)
+                .padding(.top, 28)
             Spacer()
             Button("Done") { dismiss() }
                 .buttonStyle(.stillPrimary)
                 .padding(.horizontal, 24)
                 .padding(.bottom, 20)
         }
+    }
+}
+
+/// Reminds the user that the link itself can end a session.
+struct LinkPrivacyNote: View {
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: "lock")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text("Anyone who opens this card's link can end a session, just like tapping the card. Still clears the link from your clipboard (it also expires after 30 minutes). Delete any other copy you pasted into Notes, Messages or elsewhere.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
